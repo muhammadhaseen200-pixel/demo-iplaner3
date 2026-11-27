@@ -1,0 +1,574 @@
+import React, { useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import {
+  RotateCw,
+  Pause,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
+  ChevronDown,
+  ChevronUp,
+  Layers,
+} from 'lucide-react';
+import type { IPhoneModel } from '../types/product';
+import { buildIPhoneModel, type IPhone3DParts } from '../three/iphoneBuilder';
+import { prefersReducedMotion } from '../utils/format';
+
+interface Studio3DShowcaseProps {
+  products: IPhoneModel[];
+  selectedModelId: string;
+  selectedColorId: string;
+  onSelectModel: (modelId: string) => void;
+  onSelectColor: (colorId: string) => void;
+}
+
+type CameraPresetId = 'hero' | 'front' | 'camera' | 'profile';
+
+const CAMERA_PRESETS: { id: CameraPresetId; label: string; pos: [number, number, number] }[] = [
+  { id: 'hero', label: '3/4 Studio', pos: [2.75, 0.55, 4.35] },
+  { id: 'front', label: 'Display', pos: [0.0, 0.1, 4.9] },
+  { id: 'camera', label: 'Camera Array', pos: [-2.1, 1.15, -4.15] },
+  { id: 'profile', label: 'Titanium Rail', pos: [4.75, 0.15, 0.55] },
+];
+
+export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
+  products,
+  selectedModelId,
+  selectedColorId,
+  onSelectModel,
+  onSelectColor,
+}) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const partsRef = useRef<IPhone3DParts | null>(null);
+  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
+  const controlsRef = useRef<OrbitControls | null>(null);
+  const targetCameraPosRef = useRef<THREE.Vector3 | null>(null);
+  const requestRenderRef = useRef<() => void>(() => {});
+  const explodedTargetRef = useRef(0);
+  const autoRotateRef = useRef(!prefersReducedMotion());
+
+  const [autoRotate, setAutoRotate] = useState(!prefersReducedMotion());
+  const [exploded, setExploded] = useState(0);
+  const [activePreset, setActivePreset] = useState<CameraPresetId>('hero');
+  const [dockCollapsed, setDockCollapsed] = useState(false);
+  const [contextLost, setContextLost] = useState(false);
+
+  const activeModel = products.find((p) => p.id === selectedModelId) ?? products[0];
+  const activeColor =
+    activeModel.colorOptions.find((c) => c.id === selectedColorId) ?? activeModel.colorOptions[0];
+
+  // Sync autoRotate ref
+  useEffect(() => {
+    autoRotateRef.current = autoRotate;
+    if (controlsRef.current) {
+      controlsRef.current.autoRotate = autoRotate;
+      requestRenderRef.current();
+    }
+  }, [autoRotate]);
+
+  // Sync exploded view slider
+  useEffect(() => {
+    explodedTargetRef.current = exploded;
+    requestRenderRef.current();
+  }, [exploded]);
+
+  // Sync model & finish changes onto live 3D materials & camera assembly without tearing down WebGL
+  useEffect(() => {
+    const parts = partsRef.current;
+    if (!parts) return;
+
+    parts.chassisMaterial.color.set(activeColor.frameHex);
+    parts.chassisMaterial.roughness = activeColor.finishType === 'titanium' ? 0.25 : 0.2;
+    parts.rearGlassMaterial.color.set(activeColor.hex);
+    parts.cameraIslandMaterial.color.set(activeColor.hex);
+    parts.ringMaterial.color.set(activeColor.frameHex);
+
+    parts.tripleCameraGroup.visible = activeModel.cameraLayout === 'triple-pro';
+    parts.dualVerticalGroup.visible = activeModel.cameraLayout === 'dual-vertical';
+    parts.dualDiagonalGroup.visible = activeModel.cameraLayout === 'dual-diagonal';
+
+    requestRenderRef.current();
+  }, [activeModel, activeColor]);
+
+  // Initialize Three.js WebGL Studio once
+  useEffect(() => {
+    const mount = containerRef.current;
+    if (!mount) return;
+
+    const isSoftwareGl = (() => {
+      try {
+        const probeCanvas = document.createElement('canvas');
+        const gl = probeCanvas.getContext('webgl2');
+        if (!gl) return true;
+        const ext = gl.getExtension('WEBGL_debug_renderer_info');
+        const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+        const gpu = String(gl.getParameter(param));
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+        return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+      } catch {
+        return true;
+      }
+    })();
+
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: !isSoftwareGl,
+        powerPreference: 'high-performance',
+      });
+    } catch {
+      setContextLost(true);
+      return;
+    }
+
+    const width = mount.clientWidth || window.innerWidth;
+    const height = mount.clientHeight || 680;
+
+    renderer.setSize(width, height);
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    renderer.shadowMap.enabled = !isSoftwareGl;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.domElement.style.display = 'block';
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
+    renderer.domElement.style.touchAction = 'none';
+
+    mount.innerHTML = '';
+    mount.appendChild(renderer.domElement);
+
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      setContextLost(true);
+    };
+    const onContextRestored = () => {
+      setContextLost(false);
+    };
+    renderer.domElement.addEventListener('webglcontextlost', onContextLost);
+    renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x050505);
+    scene.fog = new THREE.FogExp2(0x050505, 0.045);
+
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const roomEnv = new RoomEnvironment();
+    const envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
+    scene.environment = envTarget.texture;
+    roomEnv.dispose();
+    pmremGenerator.dispose();
+
+    const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 100);
+    camera.position.set(2.75, 0.55, 4.35);
+    cameraRef.current = camera;
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = !isSoftwareGl;
+    controls.dampingFactor = 0.06;
+    controls.enablePan = false;
+    controls.minDistance = 2.8;
+    controls.maxDistance = 8.2;
+    controls.autoRotate = !isSoftwareGl && autoRotateRef.current;
+    controls.autoRotateSpeed = 0.85;
+    controls.target.set(0, 0, 0);
+    controlsRef.current = controls;
+
+    controls.addEventListener('start', () => {
+      targetCameraPosRef.current = null;
+    });
+
+    // Studio 3-point + RectAreaLight softbox rig
+    const hemi = new THREE.HemisphereLight(0xd8e2f0, 0x16161a, 0.55);
+    scene.add(hemi);
+
+    const keyLight = new THREE.DirectionalLight(0xfff4e6, 1.9);
+    keyLight.position.set(4.5, 6.0, 5.5);
+    if (!isSoftwareGl) {
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.set(1024, 1024);
+      keyLight.shadow.camera.near = 1;
+      keyLight.shadow.camera.far = 20;
+      keyLight.shadow.camera.left = -3;
+      keyLight.shadow.camera.right = 3;
+      keyLight.shadow.camera.top = 3;
+      keyLight.shadow.camera.bottom = -3;
+      keyLight.shadow.bias = -0.0005;
+      keyLight.shadow.normalBias = 0.02;
+    }
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xcdd9eb, 1.5);
+    rimLight.position.set(-4.5, 2.5, -5.0);
+    scene.add(rimLight);
+
+    if (!isSoftwareGl) {
+      RectAreaLightUniformsLib.init();
+      const softboxLeft = new THREE.RectAreaLight(0xffffff, 2.6, 2.4, 5.2);
+      softboxLeft.position.set(-3.4, 1.2, 2.2);
+      softboxLeft.lookAt(0, 0, 0);
+      scene.add(softboxLeft);
+
+      const softboxRight = new THREE.RectAreaLight(0xe4e9f2, 2.0, 2.2, 5.0);
+      softboxRight.position.set(3.6, 0.8, -1.8);
+      softboxRight.lookAt(0, 0, 0);
+      scene.add(softboxRight);
+    }
+
+    // Build Procedural iPhone Group
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+    const parts = buildIPhoneModel(activeModel, activeColor, maxAniso, isSoftwareGl);
+    partsRef.current = parts;
+    scene.add(parts.root);
+
+    if (!isSoftwareGl) {
+      renderer.compile(scene, camera);
+    }
+
+    let frameId = 0;
+    let disposed = false;
+    let currentExplode = 0;
+    let lastTime = performance.now();
+    let renderBusy = false;
+    let renderDirty = false;
+    const _targetVec = new THREE.Vector3();
+
+    function afterDraw(cb: () => void) {
+      const gl = renderer.getContext() as WebGL2RenderingContext;
+      const sync = gl.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      const poll = () => {
+        if (disposed) return;
+        const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
+        if (state === gl.UNSIGNALED) {
+          frameId = window.setTimeout(poll, 5);
+        } else {
+          if (sync) gl.deleteSync(sync);
+          frameId = window.setTimeout(cb, 80);
+        }
+      };
+      frameId = window.setTimeout(poll, 5);
+    }
+
+    function stepScene(delta: number) {
+      // Smooth exploded layer separation
+      const expTarget = explodedTargetRef.current;
+      currentExplode = THREE.MathUtils.damp(currentExplode, expTarget, 7, delta);
+      parts.screenAssembly.position.z = currentExplode * 0.42;
+      parts.rearGlassMesh.position.z = -(0.165 / 2 + 0.017) - currentExplode * 0.34;
+      parts.cameraAssembly.position.z = -(0.165 / 2 + 0.018) - currentExplode * 0.62;
+
+      // Smooth damped camera preset transition
+      if (targetCameraPosRef.current) {
+        _targetVec.copy(targetCameraPosRef.current);
+        camera.position.x = THREE.MathUtils.damp(camera.position.x, _targetVec.x, 6, delta);
+        camera.position.y = THREE.MathUtils.damp(camera.position.y, _targetVec.y, 6, delta);
+        camera.position.z = THREE.MathUtils.damp(camera.position.z, _targetVec.z, 6, delta);
+        if (camera.position.distanceTo(_targetVec) < 0.015) {
+          camera.position.copy(_targetVec);
+          targetCameraPosRef.current = null;
+        }
+      }
+
+      controls.update();
+    }
+
+    function requestRender() {
+      if (disposed) return;
+      if (renderBusy) {
+        renderDirty = true;
+        return;
+      }
+      renderBusy = true;
+      frameId = requestAnimationFrame((now) => {
+        if (disposed) return;
+        const delta = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+        renderDirty = false;
+        stepScene(delta);
+        renderer.render(scene, camera);
+
+        const done = () => {
+          renderBusy = false;
+          const stillAnimating =
+            (!isSoftwareGl && controls.autoRotate) ||
+            targetCameraPosRef.current !== null ||
+            Math.abs(currentExplode - explodedTargetRef.current) > 0.002;
+          if (renderDirty || stillAnimating) {
+            requestRender();
+          }
+        };
+
+        if (isSoftwareGl) afterDraw(done);
+        else done();
+      });
+    }
+
+    requestRenderRef.current = requestRender;
+    controls.addEventListener('change', () => {
+      if (!controls.autoRotate || isSoftwareGl) {
+        requestRender();
+      }
+    });
+
+    const handleResize = () => {
+      if (!mount || disposed) return;
+      const w = mount.clientWidth;
+      const h = mount.clientHeight;
+      if (w === 0 || h === 0) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      requestRender();
+    };
+    window.addEventListener('resize', handleResize);
+
+    // Initial render
+    requestRender();
+
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(frameId);
+      clearTimeout(frameId);
+      window.removeEventListener('resize', handleResize);
+      renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
+      renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
+      controls.dispose();
+      parts.dispose();
+      envTarget.dispose();
+      renderer.dispose();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handlePresetClick = (preset: { id: CameraPresetId; pos: [number, number, number] }) => {
+    setActivePreset(preset.id);
+    targetCameraPosRef.current = new THREE.Vector3(...preset.pos);
+    requestRenderRef.current();
+  };
+
+  const handleZoom = (factor: number) => {
+    const cam = cameraRef.current;
+    if (!cam) return;
+    targetCameraPosRef.current = null;
+    const dir = cam.position.clone().normalize();
+    const currentDist = cam.position.length();
+    const nextDist = THREE.MathUtils.clamp(currentDist * factor, 2.8, 8.2);
+    cam.position.copy(dir.multiplyScalar(nextDist));
+    controlsRef.current?.update();
+    requestRenderRef.current();
+  };
+
+  const handleResetView = () => {
+    setExploded(0);
+    setActivePreset('hero');
+    targetCameraPosRef.current = new THREE.Vector3(2.75, 0.55, 4.35);
+    requestRenderRef.current();
+  };
+
+  return (
+    <section
+      id="studio-3d"
+      className="relative h-[88vh] min-h-[640px] w-full overflow-hidden border-t border-white/[0.06] bg-[#050505]"
+      aria-label="Interactive 3D iPhone Studio"
+    >
+      {/* Dedicated WebGL Mount Container */}
+      {!contextLost ? (
+        <div
+          ref={containerRef}
+          className="absolute inset-0 h-full w-full cursor-grab active:cursor-grabbing"
+        />
+      ) : (
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#08080A] px-6 text-center">
+          <img
+            src={activeModel.image}
+            alt={activeModel.name}
+            referrerPolicy="no-referrer"
+            className="max-h-72 object-contain"
+          />
+          <p className="mt-4 text-sm text-zinc-400">
+            Interactive 3D preview is unavailable in this browser context.
+          </p>
+        </div>
+      )}
+
+      {/* Top-Left Minimal Spec Readout (no backdrop-blur over active WebGL canvas) */}
+      <div className="pointer-events-none absolute top-7 left-6 z-10 max-w-md sm:top-10 sm:left-10">
+        <p className="text-[11px] font-medium uppercase tracking-[0.26em] text-zinc-400">
+          Interactive 3D Studio
+        </p>
+        <h2 className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-semibold tracking-tight text-silver-gradient sm:text-3xl">
+          {activeModel.name}
+        </h2>
+        <p className="mt-1 text-xs text-zinc-400">
+          {activeColor.name} · Drag to orbit · Pinch or scroll to zoom
+        </p>
+      </div>
+
+      {/* Collapsible Unified Bottom Control Dock (Zero Center Occlusion) */}
+      <div className="pointer-events-auto absolute bottom-5 left-1/2 z-10 w-[min(940px,94vw)] -translate-x-1/2">
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => setDockCollapsed((prev) => !prev)}
+            className="flex h-8 items-center gap-1.5 rounded-t-lg border border-b-0 border-white/15 bg-[#0B0B0E] px-4 text-[11px] font-medium uppercase tracking-[0.16em] text-zinc-300 transition-colors hover:text-white cursor-pointer"
+          >
+            {dockCollapsed ? (
+              <>
+                <ChevronUp className="h-3.5 w-3.5" />
+                <span>Show 3D Controls</span>
+              </>
+            ) : (
+              <>
+                <ChevronDown className="h-3.5 w-3.5" />
+                <span>Hide Controls</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        {!dockCollapsed && (
+          <div className="border border-white/15 bg-[#0B0B0E]/95 p-4 shadow-[0_20px_60px_rgba(0,0,0,0.8)] sm:px-5 sm:py-4">
+            <div className="flex flex-col gap-4">
+              {/* Row 1: Model Switcher + Finish Swatches */}
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-3.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {products.map((p) => {
+                    const isSelected = p.id === activeModel.id;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => onSelectModel(p.id)}
+                        className={`px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                          isSelected
+                            ? 'bg-white text-[#050505]'
+                            : 'border border-white/10 bg-[#121216] text-zinc-300 hover:border-white/30 hover:text-white'
+                        }`}
+                      >
+                        {p.name.replace('iPhone ', '')}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Color Finishes */}
+                <div className="flex items-center gap-2.5">
+                  <span className="text-[11px] uppercase tracking-[0.15em] text-zinc-400">
+                    Finish
+                  </span>
+                  <div className="flex items-center gap-2">
+                    {activeModel.colorOptions.map((c) => {
+                      const active = c.id === activeColor.id;
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => onSelectColor(c.id)}
+                          aria-label={`Select ${c.name} finish in 3D`}
+                          title={c.name}
+                          className={`h-6 w-6 rounded-full transition-transform cursor-pointer ${
+                            active
+                              ? 'ring-2 ring-white ring-offset-2 ring-offset-[#0B0B0E] scale-105'
+                              : 'ring-1 ring-white/25 hover:scale-105'
+                          }`}
+                          style={{ backgroundColor: c.hex }}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Row 2: Camera Presets + Exploded Slider + Playback/Zoom */}
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {CAMERA_PRESETS.map((preset) => {
+                    const isActive = activePreset === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => handlePresetClick(preset)}
+                        className={`px-3 py-1.5 text-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                          isActive
+                            ? 'border border-white/50 bg-white/12 text-white'
+                            : 'border border-white/10 text-zinc-400 hover:border-white/25 hover:text-white'
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Exploded View Slider */}
+                <div className="flex items-center gap-2.5">
+                  <Layers className="h-3.5 w-3.5 text-zinc-400" />
+                  <label htmlFor="exploded-slider" className="text-[11px] uppercase tracking-[0.14em] text-zinc-400">
+                    Layers
+                  </label>
+                  <input
+                    id="exploded-slider"
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    value={exploded}
+                    onChange={(e) => setExploded(parseFloat(e.target.value))}
+                    className="h-1 w-24 accent-white cursor-pointer sm:w-28"
+                  />
+                </div>
+
+                {/* Playback & Zoom Controls */}
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setAutoRotate((prev) => !prev)}
+                    aria-label={autoRotate ? 'Pause auto-rotation' : 'Start auto-rotation'}
+                    title={autoRotate ? 'Pause rotation' : 'Auto rotate'}
+                    className="flex h-8 items-center gap-1.5 border border-white/12 px-2.5 text-xs text-zinc-300 hover:border-white/35 hover:text-white cursor-pointer"
+                  >
+                    {autoRotate ? <Pause className="h-3.5 w-3.5" /> : <RotateCw className="h-3.5 w-3.5" />}
+                    <span className="hidden sm:inline">{autoRotate ? 'Pause' : 'Rotate'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleZoom(0.84)}
+                    aria-label="Zoom in"
+                    title="Zoom in"
+                    className="flex h-8 w-8 items-center justify-center border border-white/12 text-zinc-300 hover:border-white/35 hover:text-white cursor-pointer"
+                  >
+                    <ZoomIn className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleZoom(1.18)}
+                    aria-label="Zoom out"
+                    title="Zoom out"
+                    className="flex h-8 w-8 items-center justify-center border border-white/12 text-zinc-300 hover:border-white/35 hover:text-white cursor-pointer"
+                  >
+                    <ZoomOut className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleResetView}
+                    aria-label="Reset 3D view"
+                    title="Reset view"
+                    className="flex h-8 w-8 items-center justify-center border border-white/12 text-zinc-300 hover:border-white/35 hover:text-white cursor-pointer"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+};

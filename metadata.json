@@ -1,0 +1,6 @@
+{
+  "name": "iPLANET — Flagship iPhone Showcase",
+  "description": "An architectural luxury demonstration storefront and interactive 3D showroom for the iPhone lineup.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
