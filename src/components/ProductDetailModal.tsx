@@ -66,7 +66,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm sm:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label={`${product.name} details`}
@@ -74,9 +74,12 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative max-h-[92vh] w-full max-w-5xl overflow-y-auto border border-white/12 bg-[#08080A] text-white shadow-2xl">
+      <div
+        data-lenis-prevent
+        className="relative max-h-[92vh] w-full max-w-5xl overflow-y-auto border border-white/12 bg-[#08080A] text-white shadow-2xl"
+      >
         {/* Close Bar */}
-        <div className="sticky top-0 z-20 flex items-center justify-between border-b border-white/[0.08] bg-[#08080A]/95 px-6 py-4 backdrop-blur-md">
+        <div className="sticky top-0 z-20 flex items-center justify-between border-b border-white/[0.08] bg-[#08080A] px-6 py-4">
           <div className="flex items-center gap-2 text-xs text-zinc-400">
             <span>iPLANET Showroom</span>
             <span aria-hidden="true">/</span>

@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { motion } from 'motion/react';
 import { ArrowUpRight, Check, Plus, Smartphone } from 'lucide-react';
 import type { ColorOption, IPhoneModel } from '../types/product';
-import { formatOMR, prefersReducedMotion } from '../utils/format';
+import { formatOMR } from '../utils/format';
 
 interface CollectionSectionProps {
   products: IPhoneModel[];
@@ -41,15 +40,9 @@ const ProductCard: React.FC<ProductCardProps> = ({
     window.setTimeout(() => setJustAdded(false), 1400);
   };
 
-  const reduced = prefersReducedMotion();
-
   return (
-    <motion.article
-      initial={reduced ? undefined : { opacity: 0, y: 20 }}
-      whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.5, delay: Math.min(index * 0.06, 0.24), ease: [0.16, 1, 0.3, 1] }}
-      className="group flex flex-col justify-between border border-white/[0.08] bg-[#0B0B0D] transition-all duration-300 hover:-translate-y-0.5 hover:border-white/20"
+    <article
+      className="group flex flex-col justify-between border border-white/[0.08] bg-[#0B0B0D] transition-colors duration-200 hover:border-white/22"
     >
       {/* Studio Photography Slot */}
       <div>
@@ -71,9 +64,10 @@ const ProductCard: React.FC<ProductCardProps> = ({
               src={product.image}
               alt={`${product.name} studio photograph`}
               referrerPolicy="no-referrer"
-              loading="lazy"
+              loading="eager"
+              decoding="async"
               onError={() => setImgError(true)}
-              className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+              className="h-full w-full object-cover object-center transition-transform duration-300 ease-out group-hover:scale-[1.02]"
             />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-gradient-to-b from-[#141418] to-[#08080A] p-6 text-center">
@@ -215,7 +209,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
           </button>
         </div>
       </div>
-    </motion.article>
+    </article>
   );
 };
 

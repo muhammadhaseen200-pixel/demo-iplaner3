@@ -6,6 +6,7 @@ interface NavbarProps {
   bagCount: number;
   onOpenBag: () => void;
   onOpenSearch: () => void;
+  onNavigate?: (selector: string) => void;
 }
 
 const NAV_LINKS = [
@@ -15,7 +16,7 @@ const NAV_LINKS = [
   { label: 'About', href: '#about' },
 ];
 
-export const Navbar: React.FC<NavbarProps> = ({ bagCount, onOpenBag, onOpenSearch }) => {
+export const Navbar: React.FC<NavbarProps> = ({ bagCount, onOpenBag, onOpenSearch, onNavigate }) => {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -40,26 +41,21 @@ export const Navbar: React.FC<NavbarProps> = ({ bagCount, onOpenBag, onOpenSearc
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     e.preventDefault();
     setMobileOpen(false);
-    const target = document.querySelector(href);
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (onNavigate) {
+      onNavigate(href);
+    } else {
+      document.querySelector(href)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 
   return (
     <>
-      <header
-        className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
-          scrolled
-            ? 'px-4 pt-3 sm:px-6'
-            : 'px-4 pt-4 sm:px-8 sm:pt-5'
-        }`}
-      >
+      <header className="fixed top-0 left-0 right-0 z-40 px-4 pt-3 sm:px-6 sm:pt-4">
         <div
-          className={`mx-auto flex items-center justify-between gap-8 transition-all duration-300 ${
+          className={`mx-auto flex max-w-6xl items-center justify-between gap-8 rounded-full border px-5 transition-colors duration-200 sm:px-6 ${
             scrolled
-              ? 'max-w-5xl rounded-full border border-white/12 bg-[#0A0A0C]/90 px-5 py-2.5 shadow-[0_16px_48px_rgba(0,0,0,0.65)] backdrop-blur-md'
-              : 'max-w-7xl rounded-full border border-white/[0.06] bg-[#08080A]/65 px-6 py-3.5 backdrop-blur-sm'
+              ? 'border-white/15 bg-[#0A0A0C]/95 py-2.5 shadow-[0_10px_28px_rgba(0,0,0,0.6)]'
+              : 'border-white/[0.08] bg-[#08080A]/90 py-3'
           }`}
         >
           {/* Zone 1: Custom Brand Mark */}

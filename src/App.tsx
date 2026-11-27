@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Lenis from 'lenis';
 import { IPHONE_MODELS } from './data/products';
 import type { BagItem, ColorOption, IPhoneModel } from './types/product';
+import { prefersReducedMotion } from './utils/format';
 import { Preloader } from './components/Preloader';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
@@ -16,6 +18,9 @@ import { SearchOverlay } from './components/SearchOverlay';
 const BAG_STORAGE_KEY = 'iplanet_demo_bag_v1';
 
 export default function App() {
+  const lenisRef = useRef<Lenis | null>(null);
+  const heroParallaxRef = useRef<HTMLDivElement | null>(null);
+
   const [bagItems, setBagItems] = useState<BagItem[]>(() => {
     try {
       const saved = window.localStorage.getItem(BAG_STORAGE_KEY);
@@ -36,6 +41,45 @@ export default function App() {
 
   const [studio3DModelId, setStudio3DModelId] = useState<string>(IPHONE_MODELS[0].id);
   const [studio3DColorId, setStudio3DColorId] = useState<string>(IPHONE_MODELS[0].colorOptions[0].id);
+
+  // Initialize liquid exponential Lenis smooth scrolling + frame-locked hero parallax
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+
+    const lenis = new Lenis({
+      duration: 1.25,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+      wheelMultiplier: 1.0,
+      touchMultiplier: 1.4,
+      autoRaf: true,
+    });
+    lenisRef.current = lenis;
+
+    lenis.on('scroll', ({ scroll }: { scroll: number }) => {
+      const el = heroParallaxRef.current;
+      if (el && scroll < 1100) {
+        const offset = Math.min(scroll * 0.08, 64);
+        el.style.transform = `translate3d(0, ${offset}px, 0)`;
+      }
+    });
+
+    return () => {
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, []);
+
+  // Pause background smooth scroll when an overlay/modal is open
+  useEffect(() => {
+    const anyOverlayOpen = bagOpen || searchOpen || Boolean(detailState.product);
+    if (!lenisRef.current) return;
+    if (anyOverlayOpen) {
+      lenisRef.current.stop();
+    } else {
+      lenisRef.current.start();
+    }
+  }, [bagOpen, searchOpen, detailState.product]);
 
   // Persist demo bag locally
   useEffect(() => {
@@ -67,10 +111,20 @@ export default function App() {
     }
   };
 
+  const scrollToSection = (selector: string) => {
+    const target = document.querySelector(selector) as HTMLElement | null;
+    if (!target) return;
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(target, { duration: 1.2 });
+    } else {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
   const handleInspectIn3D = (productId: string, colorId: string) => {
     setStudio3DModelId(productId);
     setStudio3DColorId(colorId);
-    document.querySelector('#studio-3d')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    scrollToSection('#studio-3d');
   };
 
   const handleAddToBag = (
@@ -134,10 +188,11 @@ export default function App() {
         bagCount={totalBagCount}
         onOpenBag={() => setBagOpen(true)}
         onOpenSearch={() => setSearchOpen(true)}
+        onNavigate={scrollToSection}
       />
 
       <main>
-        <HeroSection />
+        <HeroSection onNavigate={scrollToSection} parallaxRef={heroParallaxRef} />
 
         <CollectionSection
           products={IPHONE_MODELS}

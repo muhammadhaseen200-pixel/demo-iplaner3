@@ -49,7 +49,7 @@ export const ShoppingBagDrawer: React.FC<ShoppingBagDrawerProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex justify-end bg-black/80"
       role="dialog"
       aria-modal="true"
       aria-label="Shopping bag"
@@ -80,7 +80,7 @@ export const ShoppingBagDrawer: React.FC<ShoppingBagDrawerProps> = ({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-6">
+        <div data-lenis-prevent className="flex-1 overflow-y-auto px-6 py-6">
           {checkoutStep === 'demo-confirmed' ? (
             <div className="flex h-full flex-col items-center justify-center text-center">
               <CheckCircle2 className="h-12 w-12 text-white" strokeWidth={1.35} />

@@ -10,10 +10,10 @@ export interface IPhone3DParts {
   tripleCameraGroup: THREE.Group;
   dualVerticalGroup: THREE.Group;
   dualDiagonalGroup: THREE.Group;
-  chassisMaterial: THREE.MeshPhysicalMaterial;
-  rearGlassMaterial: THREE.MeshPhysicalMaterial;
-  cameraIslandMaterial: THREE.MeshPhysicalMaterial;
-  ringMaterial: THREE.MeshPhysicalMaterial;
+  chassisMaterial: THREE.MeshStandardMaterial;
+  rearGlassMaterial: THREE.MeshStandardMaterial;
+  cameraIslandMaterial: THREE.MeshStandardMaterial;
+  ringMaterial: THREE.MeshStandardMaterial;
   screenTexture: THREE.CanvasTexture;
   dispose: () => void;
 }
@@ -157,22 +157,19 @@ function createCameraLensUnit(
   unit.add(barrelMesh);
 
   // Inner aperture center
-  const innerOpticGeo = new THREE.CylinderGeometry(radius * 0.34, radius * 0.38, 0.014, 28);
+  const innerOpticGeo = new THREE.CylinderGeometry(radius * 0.34, radius * 0.38, 0.014, 24);
   innerOpticGeo.rotateX(Math.PI / 2);
-  const innerOpticMat = new THREE.MeshPhysicalMaterial({
+  const innerOpticMat = new THREE.MeshStandardMaterial({
     color: 0x0b1628,
-    metalness: 0.25,
+    metalness: 0.45,
     roughness: 0.08,
-    clearcoat: 1.0,
-    iridescence: 0.7,
-    iridescenceIOR: 1.4,
   });
   const innerOptic = new THREE.Mesh(innerOpticGeo, innerOpticMat);
   innerOptic.position.z = 0.036;
   unit.add(innerOptic);
 
   // Sapphire outer cover glass
-  const glassGeo = new THREE.CylinderGeometry(radius * 0.74, radius * 0.74, 0.008, 32);
+  const glassGeo = new THREE.CylinderGeometry(radius * 0.74, radius * 0.74, 0.008, 28);
   glassGeo.rotateX(Math.PI / 2);
   const glassMesh = new THREE.Mesh(glassGeo, sapphireMat);
   glassMesh.position.z = 0.048;
@@ -195,38 +192,33 @@ export function buildIPhoneModel(
   const cornerR = 0.24;
   const bodyDepth = 0.165;
 
-  // Materials
-  const chassisMaterial = new THREE.MeshPhysicalMaterial({
+  // Materials (calibrated for fast 60fps PBR with RoomEnvironment reflections)
+  const chassisMaterial = new THREE.MeshStandardMaterial({
     color: new THREE.Color(initialColor.frameHex),
-    metalness: 0.94,
+    metalness: 0.92,
     roughness: initialColor.finishType === 'titanium' ? 0.24 : 0.2,
-    anisotropy: 0.8,
-    anisotropyRotation: Math.PI / 2,
-    clearcoat: 0.12,
-    clearcoatRoughness: 0.2,
+    envMapIntensity: 1.15,
   });
 
-  const rearGlassMaterial = new THREE.MeshPhysicalMaterial({
+  const rearGlassMaterial = new THREE.MeshStandardMaterial({
     color: new THREE.Color(initialColor.hex),
-    metalness: 0.12,
-    roughness: 0.38,
-    clearcoat: 0.52,
-    clearcoatRoughness: 0.14,
+    metalness: 0.14,
+    roughness: 0.32,
+    envMapIntensity: 1.1,
   });
 
-  const cameraIslandMaterial = new THREE.MeshPhysicalMaterial({
+  const cameraIslandMaterial = new THREE.MeshStandardMaterial({
     color: new THREE.Color(initialColor.hex),
     metalness: 0.28,
-    roughness: 0.18,
-    clearcoat: 0.85,
-    clearcoatRoughness: 0.08,
+    roughness: 0.16,
+    envMapIntensity: 1.2,
   });
 
-  const ringMaterial = new THREE.MeshPhysicalMaterial({
+  const ringMaterial = new THREE.MeshStandardMaterial({
     color: new THREE.Color(initialColor.frameHex),
-    metalness: 0.95,
+    metalness: 0.94,
     roughness: 0.16,
-    clearcoat: 0.3,
+    envMapIntensity: 1.2,
   });
 
   const bezelMat = new THREE.MeshStandardMaterial({
@@ -241,28 +233,24 @@ export function buildIPhoneModel(
     roughness: 0.45,
   });
 
-  const sapphireMat = new THREE.MeshPhysicalMaterial({
+  const sapphireMat = new THREE.MeshStandardMaterial({
     color: 0x101c2e,
-    metalness: 0.05,
-    roughness: 0.04,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.03,
+    metalness: 0.15,
+    roughness: 0.05,
+    envMapIntensity: 1.4,
     transparent: true,
     opacity: isSoftwareGl ? 0.55 : 0.72,
-    ior: 1.77,
-    reflectivity: 0.95,
   });
 
   const screenTexture = createScreenCanvasTexture(maxAnisotropy);
-  const screenMat = new THREE.MeshPhysicalMaterial({
+  const screenMat = new THREE.MeshStandardMaterial({
     map: screenTexture,
     roughness: 0.08,
-    metalness: 0.05,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.04,
+    metalness: 0.08,
+    envMapIntensity: 1.15,
     emissive: new THREE.Color(0x0a0d14),
     emissiveMap: screenTexture,
-    emissiveIntensity: 0.42,
+    emissiveIntensity: 0.45,
   });
 
   disposables.push(
@@ -284,16 +272,14 @@ export function buildIPhoneModel(
     bevelEnabled: true,
     bevelThickness: 0.016,
     bevelSize: 0.014,
-    bevelSegments: 5,
-    curveSegments: 24,
+    bevelSegments: 4,
+    curveSegments: 18,
   });
   chassisGeo.center();
   chassisGeo.computeVertexNormals();
   disposables.push(chassisGeo);
 
   const chassisMesh = new THREE.Mesh(chassisGeo, chassisMaterial);
-  chassisMesh.castShadow = !isSoftwareGl;
-  chassisMesh.receiveShadow = !isSoftwareGl;
   root.add(chassisMesh);
 
   // 2. Front Screen Assembly (Bezel + OLED Display)

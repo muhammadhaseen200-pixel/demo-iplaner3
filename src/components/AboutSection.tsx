@@ -1,11 +1,7 @@
 import React from 'react';
-import { motion } from 'motion/react';
 import { ShieldAlert } from 'lucide-react';
-import { prefersReducedMotion } from '../utils/format';
 
 export const AboutSection: React.FC = () => {
-  const reduced = prefersReducedMotion();
-
   return (
     <section
       id="about"
@@ -14,13 +10,7 @@ export const AboutSection: React.FC = () => {
       <div className="mx-auto max-w-7xl px-6 sm:px-8">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-start">
           {/* Editorial Headline Column */}
-          <motion.div
-            initial={reduced ? undefined : { opacity: 0, y: 20 }}
-            whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.25 }}
-            transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-7"
-          >
+          <div className="lg:col-span-7">
             <p className="text-xs font-medium uppercase tracking-[0.26em] text-zinc-400">
               The Philosophy
             </p>
@@ -32,16 +22,10 @@ export const AboutSection: React.FC = () => {
               <br />
               A BETTER WAY TO DISCOVER.
             </h2>
-          </motion.div>
+          </div>
 
           {/* Narrative & Explicit Demo Disclosure Column */}
-          <motion.div
-            initial={reduced ? undefined : { opacity: 0, y: 20 }}
-            whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.25 }}
-            transition={{ duration: 0.55, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-5 space-y-6"
-          >
+          <div className="lg:col-span-5 space-y-6">
             <p className="text-base leading-relaxed text-zinc-300">
               iPLANET reimagines how flagship mobile hardware is explored online. Stripping away visual clutter and retail noise, every device is presented in calibrated studio darkness—paired with tactile 3D inspection, honest verified specifications, and effortless comparison.
             </p>
@@ -63,7 +47,7 @@ export const AboutSection: React.FC = () => {
                 </div>
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>

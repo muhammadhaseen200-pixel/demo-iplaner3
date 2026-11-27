@@ -10,7 +10,7 @@ export const Preloader: React.FC = () => {
     if (!visible) return;
     const timer = window.setTimeout(() => {
       setVisible(false);
-    }, 850);
+    }, 480);
     return () => window.clearTimeout(timer);
   }, [visible]);
 

@@ -1,28 +1,21 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { ArrowDownRight, Box } from 'lucide-react';
 import { HERO_IMAGE } from '../data/products';
 import { MagneticButton } from './MagneticButton';
-import { prefersReducedMotion } from '../utils/format';
 
-export const HeroSection: React.FC = () => {
-  const [scrollY, setScrollY] = useState(0);
-  const [reduced, setReduced] = useState(false);
+interface HeroSectionProps {
+  onNavigate?: (selector: string) => void;
+  parallaxRef?: React.RefObject<HTMLDivElement | null>;
+}
 
-  useEffect(() => {
-    setReduced(prefersReducedMotion());
-    const handleScroll = () => {
-      setScrollY(window.scrollY);
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
+export const HeroSection: React.FC<HeroSectionProps> = ({ onNavigate, parallaxRef }) => {
   const scrollToSection = (selector: string) => {
-    const el = document.querySelector(selector);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (onNavigate) {
+      onNavigate(selector);
+    } else {
+      document.querySelector(selector)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
-
-  const parallaxOffset = reduced ? 0 : Math.min(scrollY * 0.14, 90);
 
   return (
     <section
@@ -79,19 +72,19 @@ export const HeroSection: React.FC = () => {
         </div>
       </div>
 
-      {/* Photorealistic Floating Hero Hardware */}
+      {/* Photorealistic Hero Hardware (Synchronized directly to Lenis scroll frame) */}
       <div
-        className="relative z-10 mx-auto mt-8 w-full max-w-5xl px-4 sm:mt-10 sm:px-8"
-        style={{
-          transform: `translate3d(0, ${parallaxOffset}px, 0)`,
-        }}
+        ref={parallaxRef}
+        className="relative z-10 mx-auto mt-8 w-full max-w-5xl px-4 sm:mt-10 sm:px-8 will-change-transform"
       >
-        <div className="animate-hero-float relative overflow-hidden rounded-2xl bg-[#050505]">
+        <div className="relative overflow-hidden rounded-2xl bg-[#050505]">
           <img
             src={HERO_IMAGE}
             alt="Flagship brushed titanium iPhone illuminated in studio lighting"
             referrerPolicy="no-referrer"
-            className="mx-auto aspect-[16/9] w-full object-cover object-center brightness-[1.03] contrast-[1.04]"
+            decoding="async"
+            fetchPriority="high"
+            className="mx-auto aspect-[16/9] w-full object-cover object-center"
           />
           {/* Seamless edge vignette blending into #050505 */}
           <div

@@ -59,7 +59,7 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/85 p-4 pt-20 backdrop-blur-md sm:pt-28"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/85 p-4 pt-20 sm:pt-28"
       role="dialog"
       aria-modal="true"
       aria-label="Search iPhone collection"
@@ -91,7 +91,7 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
         </div>
 
         {/* Results */}
-        <div className="max-h-[60vh] overflow-y-auto p-3">
+        <div data-lenis-prevent className="max-h-[60vh] overflow-y-auto p-3">
           {matches.length === 0 ? (
             <div className="px-4 py-12 text-center">
               <p className="text-sm text-zinc-400">

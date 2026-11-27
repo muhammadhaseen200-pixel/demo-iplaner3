@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import {
   RotateCw,
   Pause,
@@ -41,6 +40,7 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
   onSelectModel,
   onSelectColor,
 }) => {
+  const sectionRef = useRef<HTMLElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const partsRef = useRef<IPhone3DParts | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
@@ -49,8 +49,11 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
   const requestRenderRef = useRef<() => void>(() => {});
   const explodedTargetRef = useRef(0);
   const autoRotateRef = useRef(!prefersReducedMotion());
+  const isInViewRef = useRef(false);
+  const isScrollingRef = useRef(false);
 
   const [autoRotate, setAutoRotate] = useState(!prefersReducedMotion());
+  const [wheelZoom, setWheelZoom] = useState(false);
   const [exploded, setExploded] = useState(0);
   const [activePreset, setActivePreset] = useState<CameraPresetId>('hero');
   const [dockCollapsed, setDockCollapsed] = useState(false);
@@ -60,7 +63,6 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
   const activeColor =
     activeModel.colorOptions.find((c) => c.id === selectedColorId) ?? activeModel.colorOptions[0];
 
-  // Sync autoRotate ref
   useEffect(() => {
     autoRotateRef.current = autoRotate;
     if (controlsRef.current) {
@@ -69,19 +71,32 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
     }
   }, [autoRotate]);
 
-  // Sync exploded view slider
+  useEffect(() => {
+    const controls = controlsRef.current;
+    const domEl = controls?.domElement;
+    if (!controls || !domEl) return;
+    controls.enableZoom = wheelZoom;
+    const ctrlAny = controls as unknown as { _onMouseWheel?: EventListener };
+    if (ctrlAny._onMouseWheel) {
+      domEl.removeEventListener('wheel', ctrlAny._onMouseWheel);
+      if (wheelZoom) {
+        domEl.addEventListener('wheel', ctrlAny._onMouseWheel, { passive: false });
+      }
+    }
+    domEl.style.touchAction = wheelZoom ? 'none' : 'pan-y';
+  }, [wheelZoom]);
+
   useEffect(() => {
     explodedTargetRef.current = exploded;
     requestRenderRef.current();
   }, [exploded]);
 
-  // Sync model & finish changes onto live 3D materials & camera assembly without tearing down WebGL
   useEffect(() => {
     const parts = partsRef.current;
     if (!parts) return;
 
     parts.chassisMaterial.color.set(activeColor.frameHex);
-    parts.chassisMaterial.roughness = activeColor.finishType === 'titanium' ? 0.25 : 0.2;
+    parts.chassisMaterial.roughness = activeColor.finishType === 'titanium' ? 0.24 : 0.2;
     parts.rearGlassMaterial.color.set(activeColor.hex);
     parts.cameraIslandMaterial.color.set(activeColor.hex);
     parts.ringMaterial.color.set(activeColor.frameHex);
@@ -93,10 +108,10 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
     requestRenderRef.current();
   }, [activeModel, activeColor]);
 
-  // Initialize Three.js WebGL Studio once
   useEffect(() => {
     const mount = containerRef.current;
-    if (!mount) return;
+    const sectionEl = sectionRef.current;
+    if (!mount || !sectionEl) return;
 
     const isSoftwareGl = (() => {
       try {
@@ -128,16 +143,15 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
     const height = mount.clientHeight || 680;
 
     renderer.setSize(width, height);
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 1.25));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
-    renderer.shadowMap.enabled = !isSoftwareGl;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled = false;
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
-    renderer.domElement.style.touchAction = 'none';
+    renderer.domElement.style.touchAction = 'pan-y';
 
     mount.innerHTML = '';
     mount.appendChild(renderer.domElement);
@@ -154,7 +168,7 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x050505);
-    scene.fog = new THREE.FogExp2(0x050505, 0.045);
+    scene.fog = new THREE.FogExp2(0x050505, 0.04);
 
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     const roomEnv = new RoomEnvironment();
@@ -169,8 +183,9 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = !isSoftwareGl;
-    controls.dampingFactor = 0.06;
+    controls.dampingFactor = 0.07;
     controls.enablePan = false;
+    controls.enableZoom = false;
     controls.minDistance = 2.8;
     controls.maxDistance = 8.2;
     controls.autoRotate = !isSoftwareGl && autoRotateRef.current;
@@ -178,48 +193,33 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
     controls.target.set(0, 0, 0);
     controlsRef.current = controls;
 
+    // Detach non-passive wheel & touch-lock so scrolling past the 3D section never stutters
+    const ctrlAny = controls as unknown as { _onMouseWheel?: EventListener };
+    if (ctrlAny._onMouseWheel) {
+      renderer.domElement.removeEventListener('wheel', ctrlAny._onMouseWheel);
+    }
+    renderer.domElement.style.touchAction = 'pan-y';
+
     controls.addEventListener('start', () => {
       targetCameraPosRef.current = null;
     });
 
-    // Studio 3-point + RectAreaLight softbox rig
-    const hemi = new THREE.HemisphereLight(0xd8e2f0, 0x16161a, 0.55);
+    // Fast 3-point studio lighting paired with RoomEnvironment reflections
+    const hemi = new THREE.HemisphereLight(0xdce6f5, 0x16161a, 0.65);
     scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xfff4e6, 1.9);
+    const keyLight = new THREE.DirectionalLight(0xfff5e8, 2.0);
     keyLight.position.set(4.5, 6.0, 5.5);
-    if (!isSoftwareGl) {
-      keyLight.castShadow = true;
-      keyLight.shadow.mapSize.set(1024, 1024);
-      keyLight.shadow.camera.near = 1;
-      keyLight.shadow.camera.far = 20;
-      keyLight.shadow.camera.left = -3;
-      keyLight.shadow.camera.right = 3;
-      keyLight.shadow.camera.top = 3;
-      keyLight.shadow.camera.bottom = -3;
-      keyLight.shadow.bias = -0.0005;
-      keyLight.shadow.normalBias = 0.02;
-    }
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0xcdd9eb, 1.5);
-    rimLight.position.set(-4.5, 2.5, -5.0);
+    const fillLight = new THREE.DirectionalLight(0xe6ecf5, 1.1);
+    fillLight.position.set(-4.5, 1.5, 3.5);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0xcdd9eb, 1.7);
+    rimLight.position.set(-4.2, 2.8, -5.0);
     scene.add(rimLight);
 
-    if (!isSoftwareGl) {
-      RectAreaLightUniformsLib.init();
-      const softboxLeft = new THREE.RectAreaLight(0xffffff, 2.6, 2.4, 5.2);
-      softboxLeft.position.set(-3.4, 1.2, 2.2);
-      softboxLeft.lookAt(0, 0, 0);
-      scene.add(softboxLeft);
-
-      const softboxRight = new THREE.RectAreaLight(0xe4e9f2, 2.0, 2.2, 5.0);
-      softboxRight.position.set(3.6, 0.8, -1.8);
-      softboxRight.lookAt(0, 0, 0);
-      scene.add(softboxRight);
-    }
-
-    // Build Procedural iPhone Group
     const maxAniso = renderer.capabilities.getMaxAnisotropy();
     const parts = buildIPhoneModel(activeModel, activeColor, maxAniso, isSoftwareGl);
     partsRef.current = parts;
@@ -235,6 +235,7 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
     let lastTime = performance.now();
     let renderBusy = false;
     let renderDirty = false;
+    let scrollResumeTimer = 0;
     const _targetVec = new THREE.Vector3();
 
     function afterDraw(cb: () => void) {
@@ -255,14 +256,12 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
     }
 
     function stepScene(delta: number) {
-      // Smooth exploded layer separation
       const expTarget = explodedTargetRef.current;
       currentExplode = THREE.MathUtils.damp(currentExplode, expTarget, 7, delta);
       parts.screenAssembly.position.z = currentExplode * 0.42;
       parts.rearGlassMesh.position.z = -(0.165 / 2 + 0.017) - currentExplode * 0.34;
       parts.cameraAssembly.position.z = -(0.165 / 2 + 0.018) - currentExplode * 0.62;
 
-      // Smooth damped camera preset transition
       if (targetCameraPosRef.current) {
         _targetVec.copy(targetCameraPosRef.current);
         camera.position.x = THREE.MathUtils.damp(camera.position.x, _targetVec.x, 6, delta);
@@ -294,10 +293,12 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
 
         const done = () => {
           renderBusy = false;
+          const canLoop = isInViewRef.current && !isScrollingRef.current;
           const stillAnimating =
-            (!isSoftwareGl && controls.autoRotate) ||
-            targetCameraPosRef.current !== null ||
-            Math.abs(currentExplode - explodedTargetRef.current) > 0.002;
+            canLoop &&
+            ((!isSoftwareGl && controls.autoRotate) ||
+              targetCameraPosRef.current !== null ||
+              Math.abs(currentExplode - explodedTargetRef.current) > 0.002);
           if (renderDirty || stillAnimating) {
             requestRender();
           }
@@ -315,6 +316,34 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
       }
     });
 
+    // Pause WebGL render loop whenever #studio-3d is off-screen
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        isInViewRef.current = Boolean(entry?.isIntersecting);
+        if (isInViewRef.current) {
+          lastTime = performance.now();
+          requestRender();
+        }
+      },
+      { threshold: 0.05 }
+    );
+    observer.observe(sectionEl);
+
+    // Pause continuous auto-rotation briefly during active page scroll for 60fps scrolling
+    const onPageScroll = () => {
+      isScrollingRef.current = true;
+      window.clearTimeout(scrollResumeTimer);
+      scrollResumeTimer = window.setTimeout(() => {
+        isScrollingRef.current = false;
+        if (isInViewRef.current) {
+          lastTime = performance.now();
+          requestRender();
+        }
+      }, 140);
+    };
+    window.addEventListener('scroll', onPageScroll, { passive: true });
+
     const handleResize = () => {
       if (!mount || disposed) return;
       const w = mount.clientWidth;
@@ -327,13 +356,16 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
     };
     window.addEventListener('resize', handleResize);
 
-    // Initial render
-    requestRender();
+    // Render one initial frame so it's warm before scrolling into view
+    renderer.render(scene, camera);
 
     return () => {
       disposed = true;
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
+      window.clearTimeout(scrollResumeTimer);
+      observer.disconnect();
+      window.removeEventListener('scroll', onPageScroll);
       window.removeEventListener('resize', handleResize);
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
@@ -372,11 +404,11 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
 
   return (
     <section
+      ref={sectionRef}
       id="studio-3d"
       className="relative h-[88vh] min-h-[640px] w-full overflow-hidden border-t border-white/[0.06] bg-[#050505]"
       aria-label="Interactive 3D iPhone Studio"
     >
-      {/* Dedicated WebGL Mount Container */}
       {!contextLost ? (
         <div
           ref={containerRef}
@@ -396,7 +428,7 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
         </div>
       )}
 
-      {/* Top-Left Minimal Spec Readout (no backdrop-blur over active WebGL canvas) */}
+      {/* Top-Left Minimal Spec Readout */}
       <div className="pointer-events-none absolute top-7 left-6 z-10 max-w-md sm:top-10 sm:left-10">
         <p className="text-[11px] font-medium uppercase tracking-[0.26em] text-zinc-400">
           Interactive 3D Studio
@@ -405,11 +437,11 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
           {activeModel.name}
         </h2>
         <p className="mt-1 text-xs text-zinc-400">
-          {activeColor.name} · Drag to orbit · Pinch or scroll to zoom
+          {activeColor.name} · Drag to rotate 360° · Use + / − or Wheel Zoom
         </p>
       </div>
 
-      {/* Collapsible Unified Bottom Control Dock (Zero Center Occlusion) */}
+      {/* Collapsible Unified Bottom Control Dock */}
       <div className="pointer-events-auto absolute bottom-5 left-1/2 z-10 w-[min(940px,94vw)] -translate-x-1/2">
         <div className="flex justify-center">
           <button
@@ -434,7 +466,6 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
         {!dockCollapsed && (
           <div className="border border-white/15 bg-[#0B0B0E]/95 p-4 shadow-[0_20px_60px_rgba(0,0,0,0.8)] sm:px-5 sm:py-4">
             <div className="flex flex-col gap-4">
-              {/* Row 1: Model Switcher + Finish Swatches */}
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-3.5">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {products.map((p) => {
@@ -456,7 +487,6 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
                   })}
                 </div>
 
-                {/* Color Finishes */}
                 <div className="flex items-center gap-2.5">
                   <span className="text-[11px] uppercase tracking-[0.15em] text-zinc-400">
                     Finish
@@ -484,7 +514,6 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
                 </div>
               </div>
 
-              {/* Row 2: Camera Presets + Exploded Slider + Playback/Zoom */}
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {CAMERA_PRESETS.map((preset) => {
@@ -506,7 +535,6 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
                   })}
                 </div>
 
-                {/* Exploded View Slider */}
                 <div className="flex items-center gap-2.5">
                   <Layers className="h-3.5 w-3.5 text-zinc-400" />
                   <label htmlFor="exploded-slider" className="text-[11px] uppercase tracking-[0.14em] text-zinc-400">
@@ -524,8 +552,21 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
                   />
                 </div>
 
-                {/* Playback & Zoom Controls */}
                 <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setWheelZoom((prev) => !prev)}
+                    aria-pressed={wheelZoom}
+                    title="Toggle mouse-wheel zoom inside 3D viewport"
+                    className={`flex h-8 items-center gap-1 border px-2.5 text-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      wheelZoom
+                        ? 'border-white bg-white text-[#050505] font-medium'
+                        : 'border-white/12 text-zinc-300 hover:border-white/35 hover:text-white'
+                    }`}
+                  >
+                    <span className="hidden sm:inline">Wheel Zoom</span>
+                    <span className="sm:hidden">Zoom</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => setAutoRotate((prev) => !prev)}
