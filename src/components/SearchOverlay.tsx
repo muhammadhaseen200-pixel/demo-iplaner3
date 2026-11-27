@@ -102,7 +102,7 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
                 onClick={() => setQuery('')}
                 className="mt-3 text-xs font-medium text-white underline underline-offset-4 cursor-pointer"
               >
-                Show all 6 models
+                Show all {products.length} models
               </button>
             </div>
           ) : (
@@ -121,7 +121,8 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
                       src={item.image}
                       alt={item.name}
                       referrerPolicy="no-referrer"
-                      className="h-14 w-16 shrink-0 border border-white/[0.08] object-cover bg-[#050505]"
+                      style={{ backgroundColor: item.imageFallbackBg }}
+                      className="h-14 w-16 shrink-0 border border-white/[0.08] object-contain p-1"
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between gap-3">

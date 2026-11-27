@@ -77,14 +77,14 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onNavigate, parallaxRe
         ref={parallaxRef}
         className="relative z-10 mx-auto mt-8 w-full max-w-5xl px-4 sm:mt-10 sm:px-8 will-change-transform"
       >
-        <div className="relative overflow-hidden rounded-2xl bg-[#050505]">
+        <div className="relative overflow-hidden rounded-2xl bg-[#000000]">
           <img
             src={HERO_IMAGE}
-            alt="Flagship brushed titanium iPhone illuminated in studio lighting"
+            alt="Official iPhone 18 Pro Max lineup illuminated in studio lighting"
             referrerPolicy="no-referrer"
             decoding="async"
             fetchPriority="high"
-            className="mx-auto aspect-[16/9] w-full object-cover object-center"
+            className="mx-auto aspect-[16/9] w-full object-contain object-center"
           />
           {/* Seamless edge vignette blending into #050505 */}
           <div
@@ -92,7 +92,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onNavigate, parallaxRe
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                'radial-gradient(ellipse 85% 75% at 50% 50%, transparent 55%, #050505 100%)',
+                'radial-gradient(ellipse 88% 82% at 50% 50%, transparent 58%, #050505 100%)',
             }}
           />
         </div>

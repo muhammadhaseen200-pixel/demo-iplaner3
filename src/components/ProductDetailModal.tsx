@@ -99,14 +99,17 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         <div className="grid grid-cols-1 gap-8 p-6 sm:p-8 lg:grid-cols-12">
           {/* Left: Studio Visual + 3D Bridge */}
           <div className="lg:col-span-6 flex flex-col gap-4">
-            <div className="relative aspect-[4/3] w-full overflow-hidden border border-white/[0.07] bg-[#050505]">
+            <div
+              className="relative aspect-[4/3] w-full overflow-hidden border border-white/[0.07]"
+              style={{ backgroundColor: product.imageFallbackBg }}
+            >
               {!imgError ? (
                 <img
                   src={product.image}
                   alt={product.name}
                   referrerPolicy="no-referrer"
                   onError={() => setImgError(true)}
-                  className="h-full w-full object-cover object-center"
+                  className="h-full w-full object-contain object-center p-2"
                 />
               ) : (
                 <div className="flex h-full w-full flex-col items-center justify-center gap-3 text-zinc-400">
@@ -164,7 +167,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           <div className="lg:col-span-6 flex flex-col justify-between">
             <div>
               <p className="text-xs text-zinc-400">
-                iPhone {product.series} Series · {product.demoStockLabel}
+                {product.series === 'duo' ? 'iPhone Duo Series' : `iPhone ${product.series} Series`} · {product.demoStockLabel}
               </p>
               <h2 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-tight text-silver-gradient sm:text-4xl">
                 {product.name}
@@ -326,7 +329,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   src={rel.image}
                   alt={rel.name}
                   referrerPolicy="no-referrer"
-                  className="h-14 w-16 shrink-0 object-cover bg-[#050505]"
+                  style={{ backgroundColor: rel.imageFallbackBg }}
+                  className="h-14 w-16 shrink-0 object-contain p-1"
                 />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-[family-name:var(--font-display)] text-sm font-medium text-white">

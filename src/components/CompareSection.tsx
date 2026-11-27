@@ -66,9 +66,9 @@ const SPEC_ROWS: SpecRowConfig[] = [
 
 export const CompareSection: React.FC<CompareSectionProps> = ({ products, onSelectProduct }) => {
   const [selectedIds, setSelectedIds] = useState<string[]>([
+    'iphone-18-pro-max',
     'iphone-17-pro-max',
-    'iphone-17',
-    'iphone-16-pro-max',
+    'iphone-15',
   ]);
   const [highlightDiffs, setHighlightDiffs] = useState(false);
 
@@ -183,12 +183,15 @@ export const CompareSection: React.FC<CompareSectionProps> = ({ products, onSele
                 ))}
               </select>
 
-              <div className="mt-5 aspect-[4/3] w-full overflow-hidden bg-[#060608]">
+              <div
+                className="mt-5 aspect-[4/3] w-full overflow-hidden border border-white/[0.06]"
+                style={{ backgroundColor: model.imageFallbackBg }}
+              >
                 <img
                   src={model.image}
                   alt={model.name}
                   referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-contain object-center p-2"
                 />
               </div>
 

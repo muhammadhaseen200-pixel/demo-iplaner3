@@ -9,7 +9,7 @@ interface CollectionSectionProps {
   onAddToBag: (product: IPhoneModel, storage: string, color: ColorOption, quantity: number) => void;
 }
 
-type SeriesFilter = 'all' | '17' | '16' | '15';
+type SeriesFilter = 'all' | 'duo' | '18' | '17' | '16' | '15' | '14' | '13' | '12' | '11';
 
 interface ProductCardProps {
   product: IPhoneModel;
@@ -20,7 +20,6 @@ interface ProductCardProps {
 
 const ProductCard: React.FC<ProductCardProps> = ({
   product,
-  index,
   onSelectProduct,
   onAddToBag,
 }) => {
@@ -57,17 +56,18 @@ const ProductCard: React.FC<ProductCardProps> = ({
             }
           }}
           aria-label={`Inspect ${product.name}`}
-          className="relative aspect-[4/3] w-full overflow-hidden bg-[#08080A] cursor-pointer"
+          className="relative aspect-[4/3] w-full overflow-hidden border-b border-white/[0.06] cursor-pointer"
+          style={{ backgroundColor: product.imageFallbackBg }}
         >
           {!imgError ? (
             <img
               src={product.image}
-              alt={`${product.name} studio photograph`}
+              alt={`${product.name} official Apple product photograph`}
               referrerPolicy="no-referrer"
               loading="eager"
               decoding="async"
               onError={() => setImgError(true)}
-              className="h-full w-full object-cover object-center transition-transform duration-300 ease-out group-hover:scale-[1.02]"
+              className="h-full w-full object-contain object-center p-2 transition-transform duration-300 ease-out group-hover:scale-[1.03]"
             />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-gradient-to-b from-[#141418] to-[#08080A] p-6 text-center">
@@ -78,17 +78,21 @@ const ProductCard: React.FC<ProductCardProps> = ({
             </div>
           )}
 
-          {/* Subtle bottom gradient scrim for clean transition into metadata */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#0B0B0D] to-transparent"
-          />
+          {/* Subtle bottom gradient scrim only on dark-studio photography */}
+          {product.imageFallbackBg === '#000000' && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#0B0B0D] to-transparent"
+            />
+          )}
         </div>
 
         {/* Product Copy & Selectors */}
         <div className="px-6 pt-4 pb-5">
           <div className="flex items-center gap-2 text-xs text-zinc-500">
-            <span>iPhone {product.series} Series</span>
+            <span>{product.series === 'duo' ? 'iPhone Duo Series' : `iPhone ${product.series} Series`}</span>
+            <span aria-hidden="true">·</span>
+            <span>{product.releaseYear}</span>
             <span aria-hidden="true">·</span>
             <span>{product.demoStockLabel}</span>
           </div>
@@ -225,9 +229,15 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({
 
   const tabs: { id: SeriesFilter; label: string }[] = [
     { id: 'all', label: 'All Models' },
-    { id: '17', label: 'iPhone 17 Series' },
-    { id: '16', label: 'iPhone 16 Series' },
-    { id: '15', label: 'iPhone 15' },
+    { id: 'duo', label: 'Duo' },
+    { id: '18', label: '18' },
+    { id: '17', label: '17' },
+    { id: '16', label: '16' },
+    { id: '15', label: '15' },
+    { id: '14', label: '14' },
+    { id: '13', label: '13' },
+    { id: '12', label: '12' },
+    { id: '11', label: '11' },
   ];
 
   return (

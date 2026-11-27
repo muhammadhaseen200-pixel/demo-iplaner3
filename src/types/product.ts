@@ -8,7 +8,6 @@ export interface ColorOption {
 
 export interface StorageOption {
   capacity: string;
-  demoPriceOmittedNote?: string;
   demoPriceOMR: number;
 }
 
@@ -27,11 +26,29 @@ export interface VerifiedSpecs {
   connectivity: string;
 }
 
+export type CameraLayoutType =
+  | 'full-width-plateau'
+  | 'triple-square'
+  | 'dual-horizontal-bar'
+  | 'dual-vertical-pill'
+  | 'dual-vertical-square'
+  | 'dual-diagonal';
+
+export type NotchStyleType =
+  | 'compact-island'
+  | 'dynamic-island'
+  | 'punch-hole'
+  | 'narrow-notch'
+  | 'wide-notch';
+
+export type EdgeProfileType = 'rounded' | 'flat' | 'contoured';
+
 export interface IPhoneModel {
   id: string;
   slug: string;
   name: string;
-  series: '17' | '16' | '15';
+  series: 'duo' | '18' | '17' | '16' | '15' | '14' | '13' | '12' | '11';
+  releaseYear: string;
   tagline: string;
   description: string;
   image: string;
@@ -42,7 +59,11 @@ export interface IPhoneModel {
   specs: VerifiedSpecs;
   hasTripleCamera: boolean;
   isPro: boolean;
-  cameraLayout: 'triple-pro' | 'dual-vertical' | 'dual-diagonal';
+  isFoldable?: boolean;
+  cameraLayout: CameraLayoutType;
+  notchStyle: NotchStyleType;
+  edgeProfile: EdgeProfileType;
+  dimensions3D: { w: number; h: number; d: number };
 }
 
 export interface BagItem {

@@ -70,7 +70,7 @@ export const Footer: React.FC<FooterProps> = ({ products, onSelectProduct }) => 
             <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-white">
               Collection
             </h3>
-            <ul className="mt-4 space-y-2.5 text-sm">
+            <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:text-sm">
               {products.map((p) => (
                 <li key={p.id}>
                   <button

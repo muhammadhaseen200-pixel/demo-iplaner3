@@ -13,7 +13,7 @@ import {
   Layers,
 } from 'lucide-react';
 import type { IPhoneModel } from '../types/product';
-import { buildIPhoneModel, type IPhone3DParts } from '../three/iphoneBuilder';
+import { buildIPhoneModel, computeAppleLogoColor, type IPhone3DParts } from '../three/iphoneBuilder';
 import { prefersReducedMotion } from '../utils/format';
 
 interface Studio3DShowcaseProps {
@@ -30,7 +30,7 @@ const CAMERA_PRESETS: { id: CameraPresetId; label: string; pos: [number, number,
   { id: 'hero', label: '3/4 Studio', pos: [2.75, 0.55, 4.35] },
   { id: 'front', label: 'Display', pos: [0.0, 0.1, 4.9] },
   { id: 'camera', label: 'Camera Array', pos: [-2.1, 1.15, -4.15] },
-  { id: 'profile', label: 'Titanium Rail', pos: [4.75, 0.15, 0.55] },
+  { id: 'profile', label: 'Edge Profile', pos: [4.75, 0.15, 0.55] },
 ];
 
 export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
@@ -42,6 +42,8 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
 }) => {
   const sectionRef = useRef<HTMLElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const sceneRef = useRef<THREE.Scene | null>(null);
+  const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const partsRef = useRef<IPhone3DParts | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
@@ -51,6 +53,8 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
   const autoRotateRef = useRef(!prefersReducedMotion());
   const isInViewRef = useRef(false);
   const isScrollingRef = useRef(false);
+  const isSoftwareGlRef = useRef(false);
+  const prevModelIdRef = useRef<string>(selectedModelId);
 
   const [autoRotate, setAutoRotate] = useState(!prefersReducedMotion());
   const [wheelZoom, setWheelZoom] = useState(false);
@@ -91,19 +95,37 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
     requestRenderRef.current();
   }, [exploded]);
 
+  // Update 3D model geometry when switching generations, or live-swap materials when switching finish
   useEffect(() => {
-    const parts = partsRef.current;
-    if (!parts) return;
+    const scene = sceneRef.current;
+    const renderer = rendererRef.current;
+    const currentParts = partsRef.current;
+    if (!scene || !renderer || !currentParts) return;
 
-    parts.chassisMaterial.color.set(activeColor.frameHex);
-    parts.chassisMaterial.roughness = activeColor.finishType === 'titanium' ? 0.24 : 0.2;
-    parts.rearGlassMaterial.color.set(activeColor.hex);
-    parts.cameraIslandMaterial.color.set(activeColor.hex);
-    parts.ringMaterial.color.set(activeColor.frameHex);
+    if (prevModelIdRef.current !== activeModel.id) {
+      prevModelIdRef.current = activeModel.id;
+      scene.remove(currentParts.root);
+      currentParts.dispose();
 
-    parts.tripleCameraGroup.visible = activeModel.cameraLayout === 'triple-pro';
-    parts.dualVerticalGroup.visible = activeModel.cameraLayout === 'dual-vertical';
-    parts.dualDiagonalGroup.visible = activeModel.cameraLayout === 'dual-diagonal';
+      const maxAniso = renderer.capabilities.getMaxAnisotropy();
+      const nextParts = buildIPhoneModel(
+        activeModel,
+        activeColor,
+        maxAniso,
+        isSoftwareGlRef.current
+      );
+      partsRef.current = nextParts;
+      scene.add(nextParts.root);
+    } else {
+      currentParts.chassisMaterial.color.set(activeColor.frameHex);
+      currentParts.chassisMaterial.roughness = activeColor.finishType === 'titanium' ? 0.24 : 0.2;
+      currentParts.rearGlassMaterial.color.set(activeColor.hex);
+      currentParts.appleLogoMaterial.color.copy(computeAppleLogoColor(activeColor.hex));
+      currentParts.cameraIslandMaterial.color.set(
+        activeModel.cameraLayout === 'full-width-plateau' ? activeColor.frameHex : activeColor.hex
+      );
+      currentParts.ringMaterial.color.set(activeColor.frameHex);
+    }
 
     requestRenderRef.current();
   }, [activeModel, activeColor]);
@@ -127,6 +149,7 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
         return true;
       }
     })();
+    isSoftwareGlRef.current = isSoftwareGl;
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -138,6 +161,7 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
       setContextLost(true);
       return;
     }
+    rendererRef.current = renderer;
 
     const width = mount.clientWidth || window.innerWidth;
     const height = mount.clientHeight || 680;
@@ -169,6 +193,7 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x050505);
     scene.fog = new THREE.FogExp2(0x050505, 0.04);
+    sceneRef.current = scene;
 
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     const roomEnv = new RoomEnvironment();
@@ -193,7 +218,6 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
     controls.target.set(0, 0, 0);
     controlsRef.current = controls;
 
-    // Detach non-passive wheel & touch-lock so scrolling past the 3D section never stutters
     const ctrlAny = controls as unknown as { _onMouseWheel?: EventListener };
     if (ctrlAny._onMouseWheel) {
       renderer.domElement.removeEventListener('wheel', ctrlAny._onMouseWheel);
@@ -204,7 +228,6 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
       targetCameraPosRef.current = null;
     });
 
-    // Fast 3-point studio lighting paired with RoomEnvironment reflections
     const hemi = new THREE.HemisphereLight(0xdce6f5, 0x16161a, 0.65);
     scene.add(hemi);
 
@@ -256,11 +279,15 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
     }
 
     function stepScene(delta: number) {
-      const expTarget = explodedTargetRef.current;
-      currentExplode = THREE.MathUtils.damp(currentExplode, expTarget, 7, delta);
-      parts.screenAssembly.position.z = currentExplode * 0.42;
-      parts.rearGlassMesh.position.z = -(0.165 / 2 + 0.017) - currentExplode * 0.34;
-      parts.cameraAssembly.position.z = -(0.165 / 2 + 0.018) - currentExplode * 0.62;
+      const activeParts = partsRef.current;
+      if (activeParts) {
+        const expTarget = explodedTargetRef.current;
+        currentExplode = THREE.MathUtils.damp(currentExplode, expTarget, 7, delta);
+        const baseZ = activeParts.bodyDepth / 2 + 0.008;
+        activeParts.screenAssembly.position.z = currentExplode * 0.42;
+        activeParts.rearGlassMesh.position.z = -baseZ - currentExplode * 0.34;
+        activeParts.cameraAssembly.position.z = -(baseZ + 0.001) - currentExplode * 0.62;
+      }
 
       if (targetCameraPosRef.current) {
         _targetVec.copy(targetCameraPosRef.current);
@@ -316,7 +343,6 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
       }
     });
 
-    // Pause WebGL render loop whenever #studio-3d is off-screen
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
@@ -330,7 +356,6 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
     );
     observer.observe(sectionEl);
 
-    // Pause continuous auto-rotation briefly during active page scroll for 60fps scrolling
     const onPageScroll = () => {
       isScrollingRef.current = true;
       window.clearTimeout(scrollResumeTimer);
@@ -356,7 +381,6 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
     };
     window.addEventListener('resize', handleResize);
 
-    // Render one initial frame so it's warm before scrolling into view
     renderer.render(scene, camera);
 
     return () => {
@@ -370,7 +394,10 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       controls.dispose();
-      parts.dispose();
+      partsRef.current?.dispose();
+      partsRef.current = null;
+      sceneRef.current = null;
+      rendererRef.current = null;
       envTarget.dispose();
       renderer.dispose();
     };
@@ -431,7 +458,7 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
       {/* Top-Left Minimal Spec Readout */}
       <div className="pointer-events-none absolute top-7 left-6 z-10 max-w-md sm:top-10 sm:left-10">
         <p className="text-[11px] font-medium uppercase tracking-[0.26em] text-zinc-400">
-          Interactive 3D Studio
+          Interactive 3D Studio · {activeModel.releaseYear} Architecture
         </p>
         <h2 className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-semibold tracking-tight text-silver-gradient sm:text-3xl">
           {activeModel.name}
@@ -442,7 +469,7 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
       </div>
 
       {/* Collapsible Unified Bottom Control Dock */}
-      <div className="pointer-events-auto absolute bottom-5 left-1/2 z-10 w-[min(940px,94vw)] -translate-x-1/2">
+      <div className="pointer-events-auto absolute bottom-5 left-1/2 z-10 w-[min(980px,95vw)] -translate-x-1/2">
         <div className="flex justify-center">
           <button
             type="button"
@@ -465,8 +492,9 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
 
         {!dockCollapsed && (
           <div className="border border-white/15 bg-[#0B0B0E]/95 p-4 shadow-[0_20px_60px_rgba(0,0,0,0.8)] sm:px-5 sm:py-4">
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-3.5">
+            <div className="flex flex-col gap-3.5">
+              {/* Row 1: Generation 11-18 Model Switcher + Finish Swatches */}
+              <div className="flex flex-col gap-3 border-b border-white/[0.08] pb-3.5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {products.map((p) => {
                     const isSelected = p.id === activeModel.id;
@@ -475,7 +503,7 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
                         key={p.id}
                         type="button"
                         onClick={() => onSelectModel(p.id)}
-                        className={`px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        className={`px-2.5 py-1.5 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                           isSelected
                             ? 'bg-white text-[#050505]'
                             : 'border border-white/10 bg-[#121216] text-zinc-300 hover:border-white/30 hover:text-white'
@@ -487,7 +515,7 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
                   })}
                 </div>
 
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2.5 shrink-0">
                   <span className="text-[11px] uppercase tracking-[0.15em] text-zinc-400">
                     Finish
                   </span>
@@ -514,7 +542,8 @@ export const Studio3DShowcase: React.FC<Studio3DShowcaseProps> = ({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-4">
+              {/* Row 2: Camera Presets + Exploded Slider + Playback/Zoom */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {CAMERA_PRESETS.map((preset) => {
                     const isActive = activePreset === preset.id;
