@@ -20,7 +20,7 @@ export const Preloader: React.FC = () => {
         <motion.div
           initial={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: 0.45, ease: [0.16, 1, 0.3, 1] } }}
-          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#050505] pointer-events-none"
+          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#000000] pointer-events-none"
           aria-hidden="true"
         >
           <motion.div

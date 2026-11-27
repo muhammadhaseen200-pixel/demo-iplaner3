@@ -241,7 +241,7 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({
   ];
 
   return (
-    <section id="collection" className="relative border-t border-white/[0.06] bg-[#050505] py-24 sm:py-32">
+    <section id="collection" className="relative border-t border-white/[0.06] bg-[#000000] py-24 sm:py-32">
       <div className="mx-auto max-w-7xl px-6 sm:px-8">
         {/* Section Header */}
         <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">

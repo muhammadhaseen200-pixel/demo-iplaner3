@@ -5,7 +5,7 @@ export const AboutSection: React.FC = () => {
   return (
     <section
       id="about"
-      className="relative border-t border-white/[0.06] bg-[#050505] py-24 sm:py-32"
+      className="relative border-t border-white/[0.06] bg-[#000000] py-24 sm:py-32"
     >
       <div className="mx-auto max-w-7xl px-6 sm:px-8">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-start">

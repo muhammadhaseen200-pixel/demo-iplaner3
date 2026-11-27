@@ -20,7 +20,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onNavigate, parallaxRe
   return (
     <section
       id="home"
-      className="relative flex min-h-screen w-full flex-col justify-between overflow-hidden bg-[#050505] pt-28 pb-10 sm:pt-32 sm:pb-12"
+      className="relative flex min-h-screen w-full flex-col justify-between overflow-hidden bg-[#000000] pt-28 pb-10 sm:pt-32 sm:pb-12"
     >
       {/* Subtle architectural radial studio lighting */}
       <div
@@ -86,13 +86,13 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onNavigate, parallaxRe
             fetchPriority="high"
             className="mx-auto aspect-[16/9] w-full object-contain object-center"
           />
-          {/* Seamless edge vignette blending into #050505 */}
+          {/* Seamless edge vignette blending into #000000 */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                'radial-gradient(ellipse 88% 82% at 50% 50%, transparent 58%, #050505 100%)',
+                'radial-gradient(ellipse 88% 82% at 50% 50%, transparent 58%, #000000 100%)',
             }}
           />
         </div>

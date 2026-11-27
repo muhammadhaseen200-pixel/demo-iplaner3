@@ -181,7 +181,7 @@ export default function App() {
   const totalBagCount = bagItems.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
-    <div className="min-h-screen bg-[#050505] text-[#F5F5F7]">
+    <div className="min-h-screen bg-[#000000] text-[#F5F5F7]">
       <Preloader />
 
       <Navbar

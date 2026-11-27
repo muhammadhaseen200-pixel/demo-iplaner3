@@ -4,6 +4,7 @@ export interface ColorOption {
   hex: string;
   frameHex: string;
   finishType: 'titanium' | 'aluminum';
+  sketchfabUid?: string;
 }
 
 export interface StorageOption {
@@ -54,6 +55,7 @@ export interface IPhoneModel {
   image: string;
   imageFallbackBg: string;
   demoStockLabel: string;
+  sketchfabAuthor?: string;
   storageOptions: StorageOption[];
   colorOptions: ColorOption[];
   specs: VerifiedSpecs;

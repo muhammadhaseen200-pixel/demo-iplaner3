@@ -14,7 +14,7 @@ export const Footer: React.FC<FooterProps> = ({ products, onSelectProduct }) => 
   };
 
   return (
-    <footer className="border-t border-white/[0.08] bg-[#050505] pt-16 pb-12 text-zinc-400">
+    <footer className="border-t border-white/[0.08] bg-[#000000] pt-16 pb-12 text-zinc-400">
       <div className="mx-auto max-w-7xl px-6 sm:px-8">
         <div className="grid grid-cols-1 gap-12 border-b border-white/[0.08] pb-14 md:grid-cols-2 lg:grid-cols-12">
           {/* Brand Column */}
