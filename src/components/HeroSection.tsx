@@ -35,7 +35,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onNavigate, parallaxRe
       {/* Editorial Copy Block */}
       <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-col items-center px-6 text-center">
         <p className="mb-5 text-xs font-medium uppercase tracking-[0.28em] text-zinc-400">
-          iPLANET Flagship Showcase · Demonstration Experience
+          Phone Store Flagship Showcase · Demonstration Experience
         </p>
 
         <h1

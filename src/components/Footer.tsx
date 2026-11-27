@@ -28,7 +28,7 @@ export const Footer: React.FC<FooterProps> = ({ products, onSelectProduct }) => 
                 href="https://instagram.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="iPLANET Demo Instagram"
+                aria-label="Phone Store Demo Instagram"
                 className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/12 text-zinc-300 transition-colors hover:border-white/35 hover:text-white"
               >
                 <Instagram className="h-4 w-4" />
@@ -101,7 +101,7 @@ export const Footer: React.FC<FooterProps> = ({ products, onSelectProduct }) => 
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="h-4 w-4 shrink-0 text-zinc-500" />
-                <span>concierge@iplanet-demo.example</span>
+                <span>concierge@phonestore-demo.example</span>
               </li>
             </ul>
           </div>
@@ -109,7 +109,7 @@ export const Footer: React.FC<FooterProps> = ({ products, onSelectProduct }) => 
 
         {/* Bottom Legal & Demo Store Disclaimer */}
         <div className="mt-8 flex flex-col justify-between gap-4 text-xs text-zinc-500 sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} iPLANET Flagship Showcase. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Phone Store Flagship Showcase. All rights reserved.</p>
           <p className="max-w-xl sm:text-right">
             DEMO STORE DISCLAIMER: This is a non-commercial demonstration website. Not affiliated with Apple Inc. or any authorised Apple reseller. Prices in OMR are illustrative only.
           </p>

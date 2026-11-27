@@ -63,7 +63,7 @@ export const Navbar: React.FC<NavbarProps> = ({ bagCount, onOpenBag, onOpenSearc
             href="#home"
             onClick={(e) => handleLinkClick(e, '#home')}
             className="whitespace-nowrap shrink-0 focus-visible:rounded-md"
-            aria-label="iPLANET Home"
+            aria-label="Phone Store Home"
           >
             <BrandLogo compact={scrolled} className="text-base sm:text-lg" />
           </a>
@@ -193,7 +193,7 @@ export const Navbar: React.FC<NavbarProps> = ({ bagCount, onOpenBag, onOpenSearc
               </button>
             </div>
             <p className="text-center text-xs text-zinc-500">
-              iPLANET · Demonstration Flagship Showcase
+              Phone Store · Demonstration Flagship Showcase
             </p>
           </div>
         </div>

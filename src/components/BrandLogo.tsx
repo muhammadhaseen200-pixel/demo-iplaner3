@@ -18,39 +18,37 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({ compact = false, className
         className="transition-transform duration-300"
       >
         <defs>
-          <linearGradient id="iplanetRingGrad" x1="2" y1="6" x2="34" y2="30" gradientUnits="userSpaceOnUse">
+          <linearGradient id="phoneStoreFrameGrad" x1="6" y1="3" x2="30" y2="33" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#FFFFFF" />
             <stop offset="50%" stopColor="#A1A1AA" />
             <stop offset="100%" stopColor="#3F3F46" />
           </linearGradient>
-          <radialGradient id="iplanetSphereGrad" cx="35%" cy="30%" r="65%">
+          <radialGradient id="phoneStoreLensGrad" cx="35%" cy="30%" r="70%">
             <stop offset="0%" stopColor="#FFFFFF" />
-            <stop offset="38%" stopColor="#A1A1AA" />
-            <stop offset="82%" stopColor="#18181B" />
-            <stop offset="100%" stopColor="#09090B" />
+            <stop offset="45%" stopColor="#A1A1AA" />
+            <stop offset="100%" stopColor="#18181B" />
           </radialGradient>
         </defs>
-        {/* Outer precision orbital frame */}
-        <circle cx="18" cy="18" r="16.25" stroke="url(#iplanetRingGrad)" strokeWidth="0.9" strokeOpacity="0.45" />
-        {/* Sculpted planetary core */}
-        <circle cx="18" cy="18" r="8.4" fill="url(#iplanetSphereGrad)" />
-        {/* Tilted orbital ellipse */}
-        <ellipse
-          cx="18"
-          cy="18"
-          rx="15"
-          ry="5.1"
-          transform="rotate(-24 18 18)"
-          stroke="url(#iplanetRingGrad)"
-          strokeWidth="1.25"
+        {/* Outer architectural bezel */}
+        <rect
+          x="8.5"
+          y="3.5"
+          width="19"
+          height="29"
+          rx="4.2"
+          stroke="url(#phoneStoreFrameGrad)"
+          strokeWidth="1.35"
         />
-        {/* Specular highlight node */}
-        <circle cx="29.4" cy="12.9" r="1.4" fill="#F5F5F7" />
+        {/* Dynamic aperture pill */}
+        <rect x="14.5" y="6.8" width="7" height="1.7" rx="0.85" fill="#E4E4E7" fillOpacity="0.85" />
+        {/* Precision focal core */}
+        <circle cx="18" cy="18.5" r="4.2" stroke="url(#phoneStoreFrameGrad)" strokeWidth="1.1" strokeOpacity="0.7" />
+        <circle cx="18" cy="18.5" r="1.9" fill="url(#phoneStoreLensGrad)" />
       </svg>
 
-      <span className="inline-flex items-baseline font-[family-name:var(--font-display)] tracking-[0.22em] text-white">
-        <span className="text-[0.95em] font-light text-zinc-400 mr-[0.04em]">i</span>
-        <span className="font-semibold tracking-[0.24em] text-silver-gradient">PLANET</span>
+      <span className="inline-flex items-baseline font-[family-name:var(--font-display)] tracking-[0.2em] text-white">
+        <span className="font-light text-zinc-400 mr-[0.28em]">PHONE</span>
+        <span className="font-semibold tracking-[0.22em] text-silver-gradient">STORE</span>
       </span>
     </span>
   );

@@ -134,7 +134,7 @@ export const ShoppingBagDrawer: React.FC<ShoppingBagDrawerProps> = ({
                   Demo Checkout Interface Only
                 </p>
                 <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-                  iPLANET is a demonstration flagship website. Real payment details, addresses, and personal billing data are intentionally not collected.
+                  Phone Store is a demonstration flagship website. Real payment details, addresses, and personal billing data are intentionally not collected.
                 </p>
               </div>
 

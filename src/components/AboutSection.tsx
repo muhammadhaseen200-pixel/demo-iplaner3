@@ -27,10 +27,10 @@ export const AboutSection: React.FC = () => {
           {/* Narrative & Explicit Demo Disclosure Column */}
           <div className="lg:col-span-5 space-y-6">
             <p className="text-base leading-relaxed text-zinc-300">
-              iPLANET reimagines how flagship mobile hardware is explored online. Stripping away visual clutter and retail noise, every device is presented in calibrated studio darkness—paired with tactile 3D inspection, honest verified specifications, and effortless comparison.
+              Phone Store reimagines how flagship mobile hardware is explored online. Stripping away visual clutter and retail noise, every device is presented in calibrated studio darkness—paired with tactile 3D inspection, honest verified specifications, and effortless comparison.
             </p>
             <p className="text-sm leading-relaxed text-zinc-400">
-              From the precision-milled frame of the iPhone 17 Pro Max to the clean anodized balance of iPhone 15, iPLANET is crafted as a digital architectural gallery built for unhurried discovery.
+              From the precision-milled frame of the iPhone 18 Pro Max and foldable iPhone Duo to the clean anodized balance of iPhone 11, Phone Store is crafted as a digital architectural gallery built for unhurried discovery.
             </p>
 
             {/* Clear Demonstration Disclaimer */}
@@ -42,7 +42,7 @@ export const AboutSection: React.FC = () => {
                     Demonstration Storefront Notice
                   </h3>
                   <p className="mt-2 text-xs leading-relaxed text-zinc-400">
-                    iPLANET is an independent demonstration showcase created for design and interactive engineering exhibition. This website is <strong className="font-medium text-zinc-200">not</strong> an official Apple website and is <strong className="font-medium text-zinc-200">not</strong> an Apple Authorised Reseller. All OMR pricing, stock availability labels, and checkout flows are simulated demonstration data.
+                    Phone Store is an independent demonstration showcase created for design and interactive engineering exhibition. This website is <strong className="font-medium text-zinc-200">not</strong> an official Apple website and is <strong className="font-medium text-zinc-200">not</strong> an Apple Authorised Reseller. All OMR pricing, stock availability labels, and checkout flows are simulated demonstration data.
                   </p>
                 </div>
               </div>
